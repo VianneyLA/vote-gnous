@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23e2432a'/%3E%3Cpath d='m12 4 2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z' fill='%23ffcf33'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -25,10 +25,10 @@
     <img src="img/mini-04.jpg" alt=""><img src="img/mini-05.jpg" alt=""><img src="img/mini-01.jpg" alt="">
   </div>
   <form id="entree">
-    <label for="nom">Ton prénom et ton nom</label>
-    <input id="nom" name="nom" type="text" autocomplete="name" maxlength="60" placeholder="Prénom Nom" aria-describedby="aide">
+    <label for="nom">Ton nom ou ton surnom</label>
+    <input id="nom" name="nom" type="text" autocomplete="off" maxlength="40" placeholder="Ce que tu veux" aria-describedby="aide">
     <button class="plein" id="entrer">Lire et voter</button>
-    <p id="aide" role="status">Un bulletin par personne, modifiable jusqu’au 25&nbsp;décembre.</p>
+    <p id="aide" role="status">Un seul bulletin par téléphone. Choisis bien ton nom, il sera définitif.</p>
   </form>
 </main>
 
@@ -36,7 +36,7 @@
   <header class="tete">
     <h1>À toi de voter, <span class="prenom"></span></h1>
     <p class="consigne"><span><i class="puce rouge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.3-8.5 11.3Z"/></svg></i>J’aime&nbsp;: 1&nbsp;point, sans limite</span> <span><i class="puce or"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8L12 3Z"/></svg></i>Super vote&nbsp;: 3&nbsp;points, un seul</span></p>
-    <button id="regles" class="lien" type="button">Comment voter&nbsp;?</button>
+    <p class="suivi"><span id="lus"></span><button id="regles" class="lien" type="button">Comment voter&nbsp;?</button></p>
   </header>
   <div id="grille"></div>
   <footer class="barre">
@@ -65,8 +65,7 @@
     <p class="etat"></p>
   </header>
   <section class="jaune"><h2>Mon super vote</h2><div id="monsuper"></div></section>
-  <section><h2 class="nb"></h2><div id="mesjaime"></div>
-    <button id="changer" class="lien" type="button">Ce n’est pas moi : changer de votant</button></section>
+  <section><h2 class="nb"></h2><div id="mesjaime"></div></section>
   <footer class="barre colonne">
     <p>Les votes des autres restent cachés. Résultats à la course des gnous&nbsp;!</p>
     <a class="clair" href="#goliots">Revenir aux Goliots</a>
@@ -76,7 +75,7 @@
 <dialog id="aidevote" aria-labelledby="aidetitre">
   <h2 id="aidetitre">Comment voter&nbsp;?</h2>
   <ul>
-    <li><i class="puce blanche"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></i><p><strong>Lis</strong> Touche un Goliot pour l’ouvrir, écarte deux doigts pour zoomer, touche-le encore pour le refermer.</p></li>
+    <li><i class="puce blanche"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></i><p><strong>Lis</strong> Touche un Goliot pour l’ouvrir, écarte deux doigts pour zoomer, touche-le encore pour le refermer. Ceux que tu n’as pas lus restent grisés.</p></li>
     <li><i class="puce rouge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.3-8.5 11.3Z"/></svg></i><p><strong>J’aime, 1&nbsp;point</strong> Sur autant de Goliots que tu veux.</p></li>
     <li><i class="puce or"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8L12 3Z"/></svg></i><p><strong>Super vote, 3&nbsp;points</strong> Un seul, pour ton préféré. Il remplace le «&nbsp;J’aime&nbsp;».</p></li>
   </ul>
@@ -85,7 +84,7 @@
 </dialog>
 
 <noscript>Active JavaScript pour lire les Goliots et voter.</noscript>
-<script src="config.js?v=2"></script>
-<script src="vote.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="vote.js?v=3"></script>
 </body>
 </html>

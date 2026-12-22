@@ -33,19 +33,19 @@ const icone = (d) => {
   return s;
 };
 
-/* Ce que ce navigateur retient : le dernier nom et une clé secrète par votant. */
-let memoire = { nom: '', cles: {} };
+/* Ce que ce navigateur retient : son identifiant secret (un bulletin par appareil), le nom choisi, les Goliots lus. */
+let memoire = { nom: '', lus: [] };
 try { memoire = { ...memoire, ...JSON.parse(localStorage.getItem('goliots-2026') || '{}') }; } catch {}
 const retenir = () => { try { localStorage.setItem('goliots-2026', JSON.stringify(memoire)); } catch {} };
 const cle = (nom) => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const appareil = (nom) => {
-  const k = cle(nom);
-  if (!memoire.cles[k]) {
-    memoire.cles[k] = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
-    retenir();
-  }
-  return memoire.cles[k];
-};
+if (!memoire.appareil) {
+  const avant = memoire.cles || {};   // première version du site : une clé par nom
+  memoire.appareil = avant[cle(memoire.nom)] || Object.values(avant)[0]
+    || [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+  delete memoire.cles;
+  retenir();
+}
+const appareil = memoire.appareil;
 
 let moi = null;          // { nom, jaime: Set, superVote, clos }
 let courant = 0, etat = '';
@@ -62,31 +62,38 @@ async function appeler(corps) {
 
 /* Entrée */
 const MESSAGES = {
-  court: 'Écris ton prénom et ton nom de famille, pour ne pas te confondre avec un autre gnou.',
-  nom: 'Ce nom n’est pas lisible. Écris ton prénom et ton nom, en lettres.',
-  pris: 'Un bulletin existe déjà à ce nom. Si c’est le tien, rouvre-le sur l’appareil où tu as commencé, ou demande à Vianney de le débloquer.',
+  nom: 'Écris un nom ou un surnom pour commencer.',
+  pris: 'Ce nom est déjà pris, choisis-en un autre. Si c’est toi, continue sur l’appareil où tu as commencé.',
+  inconnu: 'Ton bulletin a été remis à zéro. Choisis un nom pour recommencer.',
   technique: 'La connexion n’a pas abouti. Réessaie dans un instant.'
 };
 function aide(code) {
   $('aide').textContent = MESSAGES[code];
   $('aide').classList.add('alerte');
 }
-async function entrer(nom) {
+async function entrer(nom, retour) {
   nom = nom.replace(/\s+/g, ' ').trim();
-  if (!cle(nom).includes(' ')) return aide('court');
+  if (!nom) return aide('nom');
   $('entrer').disabled = true; $('entrer').textContent = 'Un instant…';
   let r;
-  try { r = await appeler({ action: 'ouvrir', nom, appareil: appareil(nom) }); } catch { r = { erreur: 'technique' }; }
+  try { r = await appeler({ action: retour ? 'reprendre' : 'ouvrir', nom, appareil }); } catch { r = { erreur: 'technique' }; }
   $('entrer').disabled = false; $('entrer').textContent = 'Lire et voter';
+  if (r.erreur === 'inconnu') return recommencer();
   if (!r.ok) return aide(r.erreur in MESSAGES ? r.erreur : 'technique');
-  memoire.nom = nom; retenir();
+  memoire.nom = r.nom; retenir();
   moi = { nom: r.nom, jaime: new Set(r.jaime), superVote: r.superVote, clos: r.clos };
   moi.jaime.delete(moi.superVote);
   etat = '';
   router();
   if (!memoire.vu && !moi.clos) expliquer();
 }
-$('entree').addEventListener('submit', (e) => { e.preventDefault(); entrer($('nom').value); });
+/* La ligne a été supprimée dans le Sheet : on peut choisir un nouveau nom. */
+function recommencer() {
+  moi = null; aEnvoyer = false; memoire.nom = ''; retenir();
+  $('nom').value = ''; $('nom').readOnly = false;
+  aide('inconnu'); router();
+}
+$('entree').addEventListener('submit', (e) => { e.preventDefault(); entrer($('nom').value, !!memoire.nom); });
 
 /* Enregistrement : un seul envoi à la fois, toujours le dernier état. */
 let attente = null, enCours = false, aEnvoyer = false;
@@ -101,13 +108,13 @@ async function envoyer() {
   const qui = moi;
   let r;
   try {
-    r = await appeler({ action: 'voter', nom: qui.nom, appareil: appareil(qui.nom), jaime: [...qui.jaime], superVote: qui.superVote });
+    r = await appeler({ action: 'voter', nom: qui.nom, appareil, jaime: [...qui.jaime], superVote: qui.superVote });
   } catch { r = { erreur: 'technique' }; }
   enCours = false;
   if (qui !== moi) return;
   if (r.ok) etat = aEnvoyer ? 'Enregistrement…' : 'Votes enregistrés';
   else if (r.erreur === 'clos') { moi.clos = true; etat = ''; aEnvoyer = false; ouvrirDeNouveau(); }
-  else if (r.erreur === 'pris') etat = 'Ce bulletin a été repris sur un autre appareil';
+  else if (r.erreur === 'inconnu') return recommencer();
   else { aEnvoyer = true; etat = 'Pas de réseau, nouvel essai…'; setTimeout(envoyer, 5000); }
   dessiner();
   if (aEnvoyer && r.ok) envoyer();
@@ -115,7 +122,7 @@ async function envoyer() {
 /* Clôture pendant la visite : on réaffiche ce qui a vraiment été compté. */
 async function ouvrirDeNouveau() {
   try {
-    const r = await appeler({ action: 'ouvrir', nom: moi.nom, appareil: appareil(moi.nom) });
+    const r = await appeler({ action: 'reprendre', nom: moi.nom, appareil });
     if (r.ok) { moi.jaime = new Set(r.jaime); moi.superVote = r.superVote; dessiner(); }
   } catch {}
 }
@@ -142,14 +149,14 @@ function boutons(g, texte) {
 }
 $('grille').append(...GOLIOTS.map((g) => el('article', {},
   el('button', { type: 'button', class: 'une', 'data-une': g.id, 'aria-label': 'Lire « ' + g.titre + ' »', onclick: () => { location.hash = 'lire-' + g.id; } },
-    el('img', { src: 'img/mini-' + g.id + '.jpg', alt: '', loading: 'lazy', width: 1131, height: 1600 })),
+    el('span', { class: 'cadre' }, el('img', { src: 'img/mini-' + g.id + '.jpg', alt: '', loading: 'lazy', width: 1131, height: 1600 }))),
   el('div', { class: 'titres' }, el('h2', {}, g.titre), el('p', { class: 'par' }, g.par)),
   el('div', { class: 'duo' }, ...boutons(g)))));
 
 function dessiner() {
   if (!moi) return;
   const n = moi.jaime.size, elu = GOLIOTS.find((g) => g.id === moi.superVote);
-  tous('.prenom').forEach((x) => { x.textContent = moi.nom.split(' ')[0]; });
+  tous('.prenom').forEach((x) => { x.textContent = moi.nom; });
   tous('.nb').forEach((x) => { x.textContent = n ? n + ' « J’aime »' : 'Aucun « J’aime » pour l’instant'; });
   $('galerie').querySelector('.etat').textContent = moi.clos ? 'Votes clos' : etat || (elu ? 'Super vote utilisé' : 'Super vote à placer');
   $('bulletin').querySelector('.etat').textContent = moi.clos ? 'Les votes sont clos. Voici ton bulletin final.'
@@ -157,7 +164,14 @@ function dessiner() {
   if (moi.clos) document.querySelector('.consigne').textContent = 'Les votes sont clos, mais tu peux encore tout relire.';
   tous('[data-j]').forEach((b) => { b.setAttribute('aria-pressed', moi.jaime.has(b.dataset.j)); b.disabled = moi.clos; });
   tous('[data-s]').forEach((b) => { b.setAttribute('aria-pressed', moi.superVote === b.dataset.s); b.disabled = moi.clos; });
-  tous('[data-une]').forEach((b) => b.classList.toggle('elu', moi.superVote === b.dataset.une));
+  tous('[data-une]').forEach((b) => {
+    const g = GOLIOTS.find((x) => x.id === b.dataset.une), lu = memoire.lus.includes(g.id);
+    b.classList.toggle('elu', moi.superVote === g.id);
+    b.classList.toggle('lu', lu);
+    b.setAttribute('aria-label', (lu ? 'Relire « ' : 'Lire « ') + g.titre + ' »' + (lu ? ', déjà lu' : ''));
+  });
+  const lus = memoire.lus.length;
+  $('lus').textContent = lus === GOLIOTS.length ? 'Tout est lu, bravo !' : lus + (lus > 1 ? ' lus' : ' lu') + ' sur ' + GOLIOTS.length;
   $('monsuper').replaceChildren(...(elu
     ? [el('img', { src: 'img/mini-' + elu.id + '.jpg', alt: '', width: 1131, height: 1600 }), el('div', {}, el('h3', {}, elu.titre), el('p', {}, elu.par))]
     : [el('p', {}, moi.clos ? 'Tu ne l’as pas utilisé.' : 'Pas encore utilisé : touche l’étoile sous ton Goliot préféré.')]));
@@ -172,6 +186,7 @@ function dessiner() {
 function lire(i) {
   courant = (i + GOLIOTS.length) % GOLIOTS.length;
   const g = GOLIOTS[courant];
+  if (!memoire.lus.includes(g.id)) { memoire.lus.push(g.id); retenir(); }
   $('grande').src = 'img/goliot-' + g.id + '.jpg';
   $('grande').alt = 'Goliot « ' + g.titre + ' », ' + g.par;
   $('position').textContent = (courant + 1) + ' sur ' + GOLIOTS.length;
@@ -229,14 +244,6 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') aller(1);
   if (e.key === 'Escape') fermer();
 });
-$('changer').addEventListener('click', async () => {
-  clearTimeout(attente); await envoyer();
-  if (aEnvoyer || enCours) return;
-  moi = null; memoire.nom = ''; retenir(); $('nom').value = '';
-  location.hash = '';
-  router();
-});
-
 let positionGalerie = 0;
 function router() {
   const h = location.hash.slice(1), g = GOLIOTS.findIndex((x) => 'lire-' + x.id === h);
@@ -249,5 +256,5 @@ function router() {
 addEventListener('hashchange', router);
 
 router();
-if (memoire.nom) { $('nom').value = memoire.nom; entrer(memoire.nom); }
+if (memoire.nom) { $('nom').value = memoire.nom; $('nom').readOnly = true; entrer(memoire.nom, true); }
 }

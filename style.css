@@ -38,6 +38,14 @@ svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width:
 @media (min-width: 700px) { #grille { gap: 36px 28px; padding: 28px 24px 40px; } }
 article { display: flex; flex-direction: column; gap: 8px; }
 .une { display: block; padding: 0; border: 0; background: #efefef; box-shadow: 0 0 0 1px #d4d4d4; }
+.une { position: relative; }
+.une::after { content: 'À lire'; position: absolute; bottom: 8px; right: 8px; padding: 3px 9px; border-radius: 4px; background: var(--encre); color: #fff; font: 700 13px/1.4 'DM Sans', system-ui, sans-serif; }
+.une.lu::after { content: 'Lu ✓'; background: #fff; color: var(--encre); box-shadow: 0 0 0 1px var(--encre); }
+.cadre { display: block; overflow: hidden; }
+.une img { transition: filter .35s, opacity .35s; }
+.une:not(.lu) img { filter: grayscale(1) blur(1.6px); opacity: .55; }
+@media (hover: hover) { .une:not(.lu):hover img { filter: grayscale(.5); opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .une img { transition: none; } }
 .une.elu { box-shadow: 0 0 0 4px var(--jaune); }
 .une img { display: block; width: 100%; height: auto; aspect-ratio: 1131 / 1600; }
 article h2 { font: 700 17px/1.2 var(--titre); }
@@ -51,7 +59,7 @@ article .titres { flex: 1; }
 .puce.or { background: var(--jaune); color: var(--encre); }
 .puce.blanche { border: 2px solid; }
 .puce.blanche svg { fill: none; }
-#regles { margin: 2px 0 -8px; }
+.tete .suivi { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 2px 0 -8px; }
 
 /* Fenêtre d'explication */
 dialog { width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 24px 22px 22px; border: 0; border-top: 10px solid var(--rouge); background: #fff; color: var(--encre); box-shadow: 0 18px 60px rgba(0, 0, 0, .4); }
@@ -89,7 +97,6 @@ dialog .plein { width: 100%; margin-top: 18px; }
 .ligne p { font-size: 14px; color: var(--gris); }
 .ligne button { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--rouge); display: grid; place-items: center; }
 .ligne button svg { fill: currentColor; }
-#changer { margin-top: 18px; }
 .lien { min-height: 44px; padding: 0; border: 0; background: none; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Lecture */
