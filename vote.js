@@ -81,8 +81,10 @@ async function entrer(nom) {
   if (!r.ok) return aide(r.erreur in MESSAGES ? r.erreur : 'technique');
   memoire.nom = nom; retenir();
   moi = { nom: r.nom, jaime: new Set(r.jaime), superVote: r.superVote, clos: r.clos };
+  moi.jaime.delete(moi.superVote);
   etat = '';
   router();
+  if (!memoire.vu && !moi.clos) expliquer();
 }
 $('entree').addEventListener('submit', (e) => { e.preventDefault(); entrer($('nom').value); });
 
@@ -121,8 +123,16 @@ addEventListener('online', envoyer);
 addEventListener('beforeunload', (e) => { if (aEnvoyer || enCours) e.preventDefault(); });
 
 /* Affichage */
-const basculerJaime = (g) => modifier(() => moi.jaime.has(g.id) ? moi.jaime.delete(g.id) : moi.jaime.add(g.id));
-const basculerSuper = (g) => modifier(() => { moi.superVote = moi.superVote === g.id ? null : g.id; });
+/* Un Goliot reçoit un « J'aime » ou le super vote, jamais les deux. */
+const basculerJaime = (g) => modifier(() => {
+  if (moi.jaime.delete(g.id)) return;
+  moi.jaime.add(g.id);
+  if (moi.superVote === g.id) moi.superVote = null;
+});
+const basculerSuper = (g) => modifier(() => {
+  moi.superVote = moi.superVote === g.id ? null : g.id;
+  moi.jaime.delete(moi.superVote);
+});
 function boutons(g, texte) {
   const j = el('button', { type: 'button', class: 'vote jaime', 'data-j': g.id, onclick: () => basculerJaime(g) }, icone(COEUR));
   const s = el('button', { type: 'button', class: 'vote super', 'data-s': g.id, onclick: () => basculerSuper(g) }, icone(ETOILE));
@@ -166,25 +176,58 @@ function lire(i) {
   $('grande').alt = 'Goliot « ' + g.titre + ' », ' + g.par;
   $('position').textContent = (courant + 1) + ' sur ' + GOLIOTS.length;
   $('votes').replaceChildren(...boutons(g, true));
-  zoomer(false);
+  zoomer(1);
   $('page').scrollTo(0, 0);
   dessiner();
 }
-function zoomer(oui) {
-  $('page').classList.toggle('grand', oui);
-  $('zoom').textContent = oui ? 'Réduire' : 'Agrandir';
+/* Zoom de la page, en gardant sous les doigts (ou la souris) le point visé. */
+let echelle = 1, dernierPincement = 0;
+const largeur = () => Math.min($('page').clientWidth, 720);
+function zoomer(z, x, y) {
+  const p = $('page'), img = $('grande'), a = img.getBoundingClientRect(), c = p.getBoundingClientRect();
+  x ??= c.left + c.width / 2; y ??= c.top;
+  const fx = (x - a.left) / (a.width || 1), fy = (y - a.top) / (a.height || 1);
+  echelle = Math.min(5, Math.max(1, z));
+  img.style.width = echelle === 1 ? '' : Math.round(largeur() * echelle) + 'px';
+  const b = img.getBoundingClientRect();
+  p.scrollLeft += b.left + fx * b.width - x;
+  p.scrollTop += b.top + fy * b.height - y;
+  $('zoom').textContent = echelle > 1.05 ? 'Réduire' : 'Agrandir';
 }
+const fermer = () => { location.hash = 'goliots'; };
+let pince = null;
+const ecart = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+$('page').addEventListener('touchstart', (e) => { if (e.touches.length === 2) pince = { d: ecart(e.touches), z: echelle }; }, { passive: true });
+$('page').addEventListener('touchmove', (e) => {
+  if (!pince || e.touches.length !== 2) return;
+  e.preventDefault();
+  const t = e.touches;
+  zoomer(pince.z * ecart(t) / pince.d, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2);
+  dernierPincement = Date.now();
+}, { passive: false });
+for (const fin of ['touchend', 'touchcancel']) $('page').addEventListener(fin, (e) => { if (e.touches.length < 2) pince = null; });
+/* Pincement sur le pavé tactile d'un ordinateur. */
+$('page').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); zoomer(echelle * Math.exp(-e.deltaY / 100), e.clientX, e.clientY); } }, { passive: false });
+$('lecture').addEventListener('gesturestart', (e) => e.preventDefault());
 const aller = (d) => { lire(courant + d); history.replaceState(null, '', '#lire-' + GOLIOTS[courant].id); };
 $('avant').addEventListener('click', () => aller(-1));
 $('apres').addEventListener('click', () => aller(1));
-$('zoom').addEventListener('click', () => zoomer(!$('page').classList.contains('grand')));
-$('grande').addEventListener('click', () => zoomer(!$('page').classList.contains('grand')));
-$('retour').addEventListener('click', () => { location.hash = 'goliots'; });
+$('zoom').addEventListener('click', () => zoomer(echelle > 1.05 ? 1 : Math.max(1.5, 860 / largeur())));
+$('page').addEventListener('click', () => { if (Date.now() - dernierPincement > 500) fermer(); });
+$('retour').addEventListener('click', fermer);
+addEventListener('resize', () => { if (!$('lecture').hidden && echelle > 1) zoomer(echelle); });
+
+/* Fenêtre d'explication : une fois à la première visite, puis à la demande. */
+function expliquer() { if (!$('aidevote').open) $('aidevote').showModal(); }
+$('regles').addEventListener('click', expliquer);
+$('compris').addEventListener('click', () => $('aidevote').close());
+$('aidevote').addEventListener('click', (e) => { if (e.target === $('aidevote')) $('aidevote').close(); });
+$('aidevote').addEventListener('close', () => { memoire.vu = true; retenir(); });
 addEventListener('keydown', (e) => {
   if ($('lecture').hidden) return;
   if (e.key === 'ArrowLeft') aller(-1);
   if (e.key === 'ArrowRight') aller(1);
-  if (e.key === 'Escape') location.hash = 'goliots';
+  if (e.key === 'Escape') fermer();
 });
 $('changer').addEventListener('click', async () => {
   clearTimeout(attente); await envoyer();
