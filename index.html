@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="referrer" content="no-referrer">
+<title>Le grand vote des Goliots</title>
+<meta property="og:title" content="Le grand vote des Goliots">
+<meta property="og:description" content="Lis les 14 Goliots de l’édition 2026 et vote jusqu’au 25 décembre.">
+<meta property="og:image" content="https://vianneyla.github.io/vote-gnous/img/apercu.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23e2432a'/%3E%3Cpath d='m12 4 2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z' fill='%23ffcf33'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="accueil" hidden>
+  <header>
+    <div class="manchette"><span>Trebeurnews</span><span>édition 2026</span></div>
+    <h1>Le grand vote des Goliots</h1>
+  </header>
+  <div class="eventail" aria-hidden="true">
+    <img src="img/mini-04.jpg" alt=""><img src="img/mini-05.jpg" alt=""><img src="img/mini-01.jpg" alt="">
+  </div>
+  <form id="entree">
+    <label for="nom">Ton prénom et ton nom</label>
+    <input id="nom" name="nom" type="text" autocomplete="name" maxlength="60" placeholder="Prénom Nom" aria-describedby="aide">
+    <button class="plein" id="entrer">Lire et voter</button>
+    <p id="aide" role="status">Un bulletin par personne, modifiable jusqu’au 25&nbsp;décembre.</p>
+  </form>
+</main>
+
+<main id="galerie" hidden>
+  <header class="tete">
+    <h1>À toi de voter, <span class="prenom"></span></h1>
+    <p class="consigne">Autant de «&nbsp;J’aime&nbsp;» que tu veux, un seul super vote.</p>
+  </header>
+  <div id="grille"></div>
+  <footer class="barre">
+    <div><strong class="nb"></strong><br><span class="etat" role="status"></span></div>
+    <a class="clair" href="#bulletin">Mon bulletin</a>
+  </footer>
+</main>
+
+<main id="lecture" hidden>
+  <header>
+    <button id="retour" type="button">Retour</button>
+    <span id="position"></span>
+    <button id="zoom" type="button">Agrandir</button>
+  </header>
+  <div id="page"><img id="grande" alt=""></div>
+  <footer>
+    <button id="avant" type="button" aria-label="Goliot précédent"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div id="votes"></div>
+    <button id="apres" type="button" aria-label="Goliot suivant"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </footer>
+</main>
+
+<main id="bulletin" hidden>
+  <header class="tete">
+    <h1>Le bulletin de <span class="prenom"></span></h1>
+    <p class="etat"></p>
+  </header>
+  <section class="jaune"><h2>Mon super vote</h2><div id="monsuper"></div></section>
+  <section><h2 class="nb"></h2><div id="mesjaime"></div>
+    <button id="changer" type="button">Ce n’est pas moi : changer de votant</button></section>
+  <footer class="barre colonne">
+    <p>Les votes des autres restent cachés. Résultats à la course des gnous&nbsp;!</p>
+    <a class="clair" href="#goliots">Revenir aux Goliots</a>
+  </footer>
+</main>
+
+<noscript>Active JavaScript pour lire les Goliots et voter.</noscript>
+<script src="config.js"></script>
+<script src="vote.js"></script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+'use strict';
+{
+const GOLIOTS = [
+  ['01', 'My name is Gwen, Gwen Bond', 'Gwenaëlle'],
+  ['02', 'Tout feu tout flamme', 'Jean Baptiste'],
+  ['03', 'Comme une vieille chaussette', 'Sophie'],
+  ['04', 'Lune, miel, & Boillot ne font pas bon ménage', 'Quentin'],
+  ['05', 'La terrible histoire des pepitos disparus', 'Marion'],
+  ['06', 'Vous tous, saints et saintes de Dieu', 'Armance'],
+  ['07', 'Dépaysemment de proximité', 'Pierre & Gersende'],
+  ['08', 'Tentative de méfaits involontaire', 'Bénédicte'],
+  ['09', 'Un vélo au bout du rouleau', 'Alban'],
+  ['10', 'Chasse au trésor à Napolii', 'Bénédicte'],
+  ['11', 'Mais où ont-ils appris à négocier ?', 'A, JC & A'],
+  ['12', 'Blocus à l’aéroport', 'Théo'],
+  ['13', 'L’habit ne fait pas le prêtre', 'Quitterie'],
+  ['HS', 'Une collection… atypique', 'les Boillot J, hors-série']
+].map(([id, titre, par]) => ({ id, titre, par: 'par ' + par }));
+
+const $ = (id) => document.getElementById(id);
+const tous = (sel) => document.querySelectorAll(sel);
+const el = (tag, attrs = {}, ...enfants) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'onclick' ? n.addEventListener('click', v) : n.setAttribute(k, v);
+  n.append(...enfants);
+  return n;
+};
+const COEUR = 'M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.3-8.5 11.3Z';
+const ETOILE = 'm12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8L12 3Z';
+const icone = (d) => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p);
+  return s;
+};
+
+/* Ce que ce navigateur retient : le dernier nom et une clé secrète par votant. */
+let memoire = { nom: '', cles: {} };
+try { memoire = { ...memoire, ...JSON.parse(localStorage.getItem('goliots-2026') || '{}') }; } catch {}
+const retenir = () => { try { localStorage.setItem('goliots-2026', JSON.stringify(memoire)); } catch {} };
+const cle = (nom) => nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const appareil = (nom) => {
+  const k = cle(nom);
+  if (!memoire.cles[k]) {
+    memoire.cles[k] = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    retenir();
+  }
+  return memoire.cles[k];
+};
+
+let moi = null;          // { nom, jaime: Set, superVote, clos }
+let courant = 0, etat = '';
+
+/* text/plain : évite la vérification CORS préalable, qu'Apps Script ne sait pas traiter. */
+async function appeler(corps) {
+  const stop = new AbortController(), minuterie = setTimeout(() => stop.abort(), 30000);
+  try {
+    const r = await fetch(window.GOLIOTS_API, { method: 'POST', credentials: 'omit', signal: stop.signal,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corps) });
+    return await r.json();
+  } finally { clearTimeout(minuterie); }
+}
+
+/* Entrée */
+const MESSAGES = {
+  court: 'Écris ton prénom et ton nom de famille, pour ne pas te confondre avec un autre gnou.',
+  nom: 'Ce nom n’est pas lisible. Écris ton prénom et ton nom, en lettres.',
+  pris: 'Un bulletin existe déjà à ce nom. Si c’est le tien, rouvre-le sur l’appareil où tu as commencé, ou demande à Vianney de le débloquer.',
+  technique: 'La connexion n’a pas abouti. Réessaie dans un instant.'
+};
+function aide(code) {
+  $('aide').textContent = MESSAGES[code];
+  $('aide').classList.add('alerte');
+}
+async function entrer(nom) {
+  nom = nom.replace(/\s+/g, ' ').trim();
+  if (!cle(nom).includes(' ')) return aide('court');
+  $('entrer').disabled = true; $('entrer').textContent = 'Un instant…';
+  let r;
+  try { r = await appeler({ action: 'ouvrir', nom, appareil: appareil(nom) }); } catch { r = { erreur: 'technique' }; }
+  $('entrer').disabled = false; $('entrer').textContent = 'Lire et voter';
+  if (!r.ok) return aide(r.erreur in MESSAGES ? r.erreur : 'technique');
+  memoire.nom = nom; retenir();
+  moi = { nom: r.nom, jaime: new Set(r.jaime), superVote: r.superVote, clos: r.clos };
+  etat = '';
+  router();
+}
+$('entree').addEventListener('submit', (e) => { e.preventDefault(); entrer($('nom').value); });
+
+/* Enregistrement : un seul envoi à la fois, toujours le dernier état. */
+let attente = null, enCours = false, aEnvoyer = false;
+function modifier(f) {
+  if (moi.clos) return;
+  f(); aEnvoyer = true; etat = 'Enregistrement…'; dessiner();
+  clearTimeout(attente); attente = setTimeout(envoyer, 600);
+}
+async function envoyer() {
+  if (enCours || !aEnvoyer || !moi) return;
+  enCours = true; aEnvoyer = false;
+  const qui = moi;
+  let r;
+  try {
+    r = await appeler({ action: 'voter', nom: qui.nom, appareil: appareil(qui.nom), jaime: [...qui.jaime], superVote: qui.superVote });
+  } catch { r = { erreur: 'technique' }; }
+  enCours = false;
+  if (qui !== moi) return;
+  if (r.ok) etat = aEnvoyer ? 'Enregistrement…' : 'Votes enregistrés';
+  else if (r.erreur === 'clos') { moi.clos = true; etat = ''; aEnvoyer = false; ouvrirDeNouveau(); }
+  else if (r.erreur === 'pris') etat = 'Ce bulletin a été repris sur un autre appareil';
+  else { aEnvoyer = true; etat = 'Pas de réseau, nouvel essai…'; setTimeout(envoyer, 5000); }
+  dessiner();
+  if (aEnvoyer && r.ok) envoyer();
+}
+/* Clôture pendant la visite : on réaffiche ce qui a vraiment été compté. */
+async function ouvrirDeNouveau() {
+  try {
+    const r = await appeler({ action: 'ouvrir', nom: moi.nom, appareil: appareil(moi.nom) });
+    if (r.ok) { moi.jaime = new Set(r.jaime); moi.superVote = r.superVote; dessiner(); }
+  } catch {}
+}
+addEventListener('online', envoyer);
+addEventListener('beforeunload', (e) => { if (aEnvoyer || enCours) e.preventDefault(); });
+
+/* Affichage */
+const basculerJaime = (g) => modifier(() => moi.jaime.has(g.id) ? moi.jaime.delete(g.id) : moi.jaime.add(g.id));
+const basculerSuper = (g) => modifier(() => { moi.superVote = moi.superVote === g.id ? null : g.id; });
+function boutons(g, texte) {
+  const j = el('button', { type: 'button', class: 'vote jaime', 'data-j': g.id, onclick: () => basculerJaime(g) }, icone(COEUR));
+  const s = el('button', { type: 'button', class: 'vote super', 'data-s': g.id, onclick: () => basculerSuper(g) }, icone(ETOILE));
+  if (texte) { j.append('J’aime'); s.append('Super vote'); }
+  else { j.setAttribute('aria-label', 'J’aime « ' + g.titre + ' »'); s.setAttribute('aria-label', 'Super vote pour « ' + g.titre + ' »'); }
+  return [j, s];
+}
+$('grille').append(...GOLIOTS.map((g) => el('article', {},
+  el('button', { type: 'button', class: 'une', 'data-une': g.id, 'aria-label': 'Lire « ' + g.titre + ' »', onclick: () => { location.hash = 'lire-' + g.id; } },
+    el('img', { src: 'img/mini-' + g.id + '.jpg', alt: '', loading: 'lazy', width: 1131, height: 1600 })),
+  el('div', { class: 'titres' }, el('h2', {}, g.titre), el('p', { class: 'par' }, g.par)),
+  el('div', { class: 'duo' }, ...boutons(g)))));
+
+function dessiner() {
+  if (!moi) return;
+  const n = moi.jaime.size, elu = GOLIOTS.find((g) => g.id === moi.superVote);
+  tous('.prenom').forEach((x) => { x.textContent = moi.nom.split(' ')[0]; });
+  tous('.nb').forEach((x) => { x.textContent = n ? n + ' « J’aime »' : 'Aucun « J’aime » pour l’instant'; });
+  $('galerie').querySelector('.etat').textContent = moi.clos ? 'Votes clos' : etat || (elu ? 'Super vote utilisé' : 'Super vote à placer');
+  $('bulletin').querySelector('.etat').textContent = moi.clos ? 'Les votes sont clos. Voici ton bulletin final.'
+    : etat && etat !== 'Votes enregistrés' ? etat : 'Enregistré au fur et à mesure. Tu peux tout changer jusqu’au 25\u00a0décembre.';
+  if (moi.clos) document.querySelector('.consigne').textContent = 'Les votes sont clos, mais tu peux encore tout relire.';
+  tous('[data-j]').forEach((b) => { b.setAttribute('aria-pressed', moi.jaime.has(b.dataset.j)); b.disabled = moi.clos; });
+  tous('[data-s]').forEach((b) => { b.setAttribute('aria-pressed', moi.superVote === b.dataset.s); b.disabled = moi.clos; });
+  tous('[data-une]').forEach((b) => b.classList.toggle('elu', moi.superVote === b.dataset.une));
+  $('monsuper').replaceChildren(...(elu
+    ? [el('img', { src: 'img/mini-' + elu.id + '.jpg', alt: '', width: 1131, height: 1600 }), el('div', {}, el('h3', {}, elu.titre), el('p', {}, elu.par))]
+    : [el('p', {}, moi.clos ? 'Tu ne l’as pas utilisé.' : 'Pas encore utilisé : touche l’étoile sous ton Goliot préféré.')]));
+  $('mesjaime').replaceChildren(...GOLIOTS.filter((g) => moi.jaime.has(g.id)).map((g) => {
+    const l = el('div', { class: 'ligne' }, el('img', { src: 'img/mini-' + g.id + '.jpg', alt: '', width: 1131, height: 1600 }),
+      el('div', {}, el('h3', {}, g.titre), el('p', {}, g.par)));
+    if (!moi.clos) l.append(el('button', { type: 'button', 'aria-label': 'Retirer « ' + g.titre + ' »', onclick: () => basculerJaime(g) }, icone(COEUR)));
+    return l;
+  }));
+}
+
+function lire(i) {
+  courant = (i + GOLIOTS.length) % GOLIOTS.length;
+  const g = GOLIOTS[courant];
+  $('grande').src = 'img/goliot-' + g.id + '.jpg';
+  $('grande').alt = 'Goliot « ' + g.titre + ' », ' + g.par;
+  $('position').textContent = (courant + 1) + ' sur ' + GOLIOTS.length;
+  $('votes').replaceChildren(...boutons(g, true));
+  zoomer(false);
+  $('page').scrollTo(0, 0);
+  dessiner();
+}
+function zoomer(oui) {
+  $('page').classList.toggle('grand', oui);
+  $('zoom').textContent = oui ? 'Réduire' : 'Agrandir';
+}
+const aller = (d) => { lire(courant + d); history.replaceState(null, '', '#lire-' + GOLIOTS[courant].id); };
+$('avant').addEventListener('click', () => aller(-1));
+$('apres').addEventListener('click', () => aller(1));
+$('zoom').addEventListener('click', () => zoomer(!$('page').classList.contains('grand')));
+$('grande').addEventListener('click', () => zoomer(!$('page').classList.contains('grand')));
+$('retour').addEventListener('click', () => { location.hash = 'goliots'; });
+addEventListener('keydown', (e) => {
+  if ($('lecture').hidden) return;
+  if (e.key === 'ArrowLeft') aller(-1);
+  if (e.key === 'ArrowRight') aller(1);
+  if (e.key === 'Escape') location.hash = 'goliots';
+});
+$('changer').addEventListener('click', async () => {
+  clearTimeout(attente); await envoyer();
+  if (aEnvoyer || enCours) return;
+  moi = null; memoire.nom = ''; retenir(); $('nom').value = '';
+  location.hash = '';
+  router();
+});
+
+let positionGalerie = 0;
+function router() {
+  const h = location.hash.slice(1), g = GOLIOTS.findIndex((x) => 'lire-' + x.id === h);
+  const vue = !moi ? 'accueil' : h === 'bulletin' ? 'bulletin' : g >= 0 ? 'lecture' : 'galerie';
+  if (!$('galerie').hidden) positionGalerie = scrollY;
+  for (const v of ['accueil', 'galerie', 'lecture', 'bulletin']) $(v).hidden = v !== vue;
+  if (vue === 'lecture') lire(g); else dessiner();
+  scrollTo(0, vue === 'galerie' ? positionGalerie : 0);
+}
+addEventListener('hashchange', router);
+
+router();
+if (memoire.nom) { $('nom').value = memoire.nom; entrer(memoire.nom); }
+}
