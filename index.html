@@ -7,12 +7,12 @@
 <meta name="referrer" content="no-referrer">
 <title>Le grand vote des Goliots</title>
 <meta property="og:title" content="Le grand vote des Goliots">
-<meta property="og:description" content="Lis les 14 Goliots de l’édition 2026 et vote jusqu’au 25 décembre.">
+<meta property="og:description" content="Lis les 15 Goliots de l’édition 2026 et vote jusqu’au 25 décembre.">
 <meta property="og:image" content="https://vianneyla.github.io/vote-gnous/img/apercu.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23e2432a'/%3E%3Cpath d='m12 4 2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z' fill='%23ffcf33'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
 <main id="galerie" hidden>
   <header class="tete">
     <h1>À toi de voter, <span class="prenom"></span></h1>
-    <p class="consigne"><span><i class="puce rouge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.3-8.5 11.3Z"/></svg></i>J’aime&nbsp;: 1&nbsp;point, sans limite</span> <span><i class="puce or"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8L12 3Z"/></svg></i>Super vote&nbsp;: 3&nbsp;points, un seul</span></p>
+    <p class="consigne"><b>Choisis ton top 3</b> <span><i class="puce r1">1</i>3&nbsp;points</span> <span><i class="puce r2">2</i>2&nbsp;points</span> <span><i class="puce r3">3</i>1&nbsp;point</span></p>
     <p class="suivi"><span id="lus"></span><button id="regles" class="lien" type="button">Comment voter&nbsp;?</button></p>
   </header>
   <div id="grille"></div>
@@ -54,7 +54,7 @@
   <div id="page"><img id="grande" alt=""></div>
   <footer>
     <button id="avant" type="button" aria-label="Goliot précédent"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
-    <div id="votes"></div>
+    <div id="votes" class="trois"></div>
     <button id="apres" type="button" aria-label="Goliot suivant"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
   </footer>
 </main>
@@ -64,8 +64,8 @@
     <h1>Le bulletin de <span class="prenom"></span></h1>
     <p class="etat"></p>
   </header>
-  <section class="jaune"><h2>Mon super vote</h2><div id="monsuper"></div></section>
-  <section><h2 class="nb"></h2><div id="mesjaime"></div></section>
+  <section id="premier"></section>
+  <section id="suivants"></section>
   <footer class="barre colonne">
     <p>Les votes des autres restent cachés. Résultats à la course des gnous&nbsp;!</p>
     <a class="clair" href="#goliots">Revenir aux Goliots</a>
@@ -74,17 +74,17 @@
 
 <dialog id="aidevote" aria-labelledby="aidetitre">
   <h2 id="aidetitre">Comment voter&nbsp;?</h2>
+  <p id="change" hidden></p>
   <ul>
     <li><i class="puce blanche"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></i><p><strong>Lis</strong> Touche un Goliot pour l’ouvrir, écarte deux doigts pour zoomer, touche-le encore pour le refermer. Ceux que tu n’as pas lus restent grisés.</p></li>
-    <li><i class="puce rouge"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.5S3.5 15.4 3.5 9.2A4.7 4.7 0 0 1 12 6.5a4.7 4.7 0 0 1 8.5 2.7c0 6.2-8.5 11.3-8.5 11.3Z"/></svg></i><p><strong>J’aime, 1&nbsp;point</strong> Sur autant de Goliots que tu veux.</p></li>
-    <li><i class="puce or"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.3-.8L12 3Z"/></svg></i><p><strong>Super vote, 3&nbsp;points</strong> Un seul, pour ton préféré. Il remplace le «&nbsp;J’aime&nbsp;».</p></li>
+    <li><i class="puce trio"><b class="r1">1</b><b class="r2">2</b><b class="r3">3</b></i><p><strong>Classe ton top 3</strong> Touche 1, 2 ou 3 sous un Goliot&nbsp;: ton 1<sup>er</sup> reçoit 3&nbsp;points, ton 2<sup>e</sup> 2&nbsp;points, ton 3<sup>e</sup> 1&nbsp;point.</p></li>
   </ul>
-  <p class="fin">Les autres ne voient pas tes votes. Tu peux les changer jusqu’au 25&nbsp;décembre.</p>
+  <p class="fin">Les autres ne voient pas tes votes. Tu peux tout changer jusqu’au 25&nbsp;décembre.</p>
   <button id="compris" class="plein" type="button">C’est parti</button>
 </dialog>
 
 <noscript>Active JavaScript pour lire les Goliots et voter.</noscript>
-<script src="config.js?v=3"></script>
-<script src="vote.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="vote.js?v=4"></script>
 </body>
 </html>
