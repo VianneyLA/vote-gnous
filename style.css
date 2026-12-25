@@ -22,12 +22,12 @@ svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width:
 .eventail img:nth-child(3) { top: 24px; width: 238px; margin-left: -119px; transform: rotate(-1deg); }
 #entree { width: 100%; max-width: 460px; margin: 0 auto; padding: 22px 20px 28px; display: flex; flex-direction: column; gap: 12px; }
 #entree label { font-weight: 700; font-size: 17px; }
-#nom { height: 52px; padding: 0 14px; border: 2px solid; border-radius: 4px; background: #fff; font-size: 17px; }
-#nom::placeholder { color: #6b6b6b; }
+#nom, #nom2 { height: 52px; padding: 0 14px; border: 2px solid; border-radius: 4px; background: #fff; font-size: 17px; }
+#nom::placeholder, #nom2::placeholder { color: #6b6b6b; }
 .plein { height: 54px; border: 0; border-radius: 4px; background: var(--encre); color: #fff; font-weight: 700; font-size: 17px; }
 .plein:disabled { background: #5a5a5a; cursor: progress; }
-#aide { font-size: 15px; color: var(--gris); }
-#aide.alerte { color: #a82410; font-weight: 500; }
+#aide, #aide2 { font-size: 15px; color: var(--gris); }
+#aide.alerte, #aide2.alerte { color: #a82410; font-weight: 500; }
 
 /* Galerie et bulletin */
 #galerie, #bulletin { min-height: 100%; display: flex; flex-direction: column; }
@@ -136,3 +136,24 @@ dialog .plein { width: 100%; margin-top: 18px; }
 .mini span:has(img) { border-style: solid; }
 .mini b { position: absolute; left: 0; right: 0; bottom: 0; background: var(--rang); color: var(--encre); font-size: 13px; line-height: 17px; text-align: center; }
 .une[data-rang]::before { content: attr(data-nom); position: absolute; z-index: 1; bottom: 0; left: 0; padding: 10px 12px; background: var(--rang); color: var(--encre); font: 700 20px/1 'DM Sans', system-ui, sans-serif; }
+
+/* Plusieurs votants sur un même téléphone */
+#votants { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+#votants button { max-width: 100%; min-height: 44px; padding: 0 16px; border: 2px solid var(--encre); border-radius: 22px; background: #fff; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#votants [aria-pressed=true] { background: var(--encre); color: #fff; }
+#votants [aria-busy] { opacity: .5; cursor: progress; }
+#votants .plus { border-style: dashed; border-color: #6b6b6b; font-weight: 500; }
+#nouveau form { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+#nouveau label { margin-top: 6px; font-weight: 700; }
+#nouveau .plein { margin-top: 0; }
+#nouveau .lien { font-size: 16px; }
+#aide2:empty { display: none; }
+#question { overflow-wrap: anywhere; }
+.barre .nb { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barre .nb + br { display: none; }
+.tete .consigne { margin-top: 12px; }
+@media (max-width: 359px) {
+  .barre { gap: 9px; padding-left: 10px; padding-right: 10px; }
+  .barre .clair { padding: 0 10px; font-size: 15px; }
+  .mini span { width: 29px; height: 42px; }
+}

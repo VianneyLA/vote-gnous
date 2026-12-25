@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23e2432a'/%3E%3Cpath d='m12 4 2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z' fill='%23ffcf33'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -28,13 +28,14 @@
     <label for="nom">Ton nom ou ton surnom</label>
     <input id="nom" name="nom" type="text" autocomplete="off" maxlength="40" placeholder="Ce que tu veux" aria-describedby="aide">
     <button class="plein" id="entrer">Lire et voter</button>
-    <p id="aide" role="status">Un seul bulletin par téléphone. Choisis bien ton nom, il sera définitif.</p>
+    <p id="aide" role="status">Choisis bien ton nom, il sera définitif. Tu pourras ensuite ajouter un enfant ou un proche sans téléphone.</p>
   </form>
 </main>
 
 <main id="galerie" hidden>
   <header class="tete">
     <h1>À toi de voter, <span class="prenom"></span></h1>
+    <div id="votants" role="group" aria-label="Qui vote sur ce téléphone"></div>
     <p class="consigne"><b>Choisis ton top 3</b> <span><i class="puce r1">1er</i>3&nbsp;pts</span> <span><i class="puce r2">2e</i>2&nbsp;pts</span> <span><i class="puce r3">3e</i>1&nbsp;pt</span></p>
     <p class="suivi"><span id="lus"></span><button id="regles" class="lien" type="button">Comment voter&nbsp;?</button></p>
   </header>
@@ -79,14 +80,27 @@
   <p id="change" hidden></p>
   <ul>
     <li><i class="puce blanche"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></i><p><strong>Lis</strong> Touche un Goliot pour l’ouvrir, écarte deux doigts pour zoomer, touche-le encore pour le refermer. Ceux que tu n’as pas lus restent grisés.</p></li>
-    <li><i class="puce trio"><b class="r1">1er</b><b class="r2">2e</b><b class="r3">3e</b></i><p><strong>Classe tes 3 préférés</strong> Sous un Goliot, touche 1er, 2e ou 3e pour le mettre sur ton podium. Le 1er reçoit 3&nbsp;points, le 2e 2&nbsp;points, le 3e 1&nbsp;point.</p></li>
+    <li><i class="puce trio"><b class="r1">1er</b><b class="r2">2e</b><b class="r3">3e</b></i><p><strong>Classe tes 3 préférés</strong> Sous un Goliot, touche 1er, 2e ou 3e pour le mettre sur ton podium.</p></li>
+    <li><i class="puce blanche"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c0-4 2.8-6.4 6.5-6.4s6.5 2.4 6.5 6.4M18.5 8v6M15.5 11h6"/></svg></i><p><strong>Vote à plusieurs</strong> Un enfant n’a pas de téléphone&nbsp;? Ajoute-le en haut de la page, il aura son propre podium.</p></li>
   </ul>
   <p class="fin">Les autres ne voient pas tes votes. Tu peux tout changer jusqu’au 25&nbsp;décembre.</p>
   <button id="compris" class="plein" type="button">C’est parti</button>
 </dialog>
 
+<dialog id="nouveau" aria-labelledby="nouveautitre">
+  <h2 id="nouveautitre">Qui vote aussi&nbsp;?</h2>
+  <form>
+    <p>Pour un enfant ou un proche sans téléphone. Il aura son propre podium sur celui-ci.</p>
+    <label for="nom2">Son nom ou son surnom</label>
+    <input id="nom2" name="nom2" type="text" autocomplete="off" maxlength="40" placeholder="Il sera définitif" aria-describedby="aide2">
+    <p id="aide2" role="status"></p>
+    <button id="ajouter" class="plein">Ajouter</button>
+    <button id="annuler" class="lien" type="button">Annuler</button>
+  </form>
+</dialog>
+
 <noscript>Active JavaScript pour lire les Goliots et voter.</noscript>
-<script src="config.js?v=5"></script>
-<script src="vote.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="vote.js?v=6"></script>
 </body>
 </html>
