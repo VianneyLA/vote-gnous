@@ -14,8 +14,7 @@ const GOLIOTS = [
   ['11', 'Mais où ont-ils appris à négocier ?', 'A, JC & A'],
   ['12', 'Blocus à l’aéroport', 'Théo'],
   ['13', 'L’habit ne fait pas le prêtre', 'Quitterie'],
-  ['14', 'Rendre ou ne pas rendre, telle est la question ?', 'Eloi'],
-  ['HS', 'Une collection… atypique', 'les Boillot J, hors-série']
+  ['14', 'Rendre ou ne pas rendre, telle est la question ?', 'Eloi']
 ].map(([id, titre, par]) => ({ id, titre, par: 'par ' + par }));
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +38,8 @@ if (!memoire.appareil) {
   retenir();
 }
 const appareil = memoire.appareil;
+const connu = (id) => GOLIOTS.some((g) => g.id === id);
+memoire.lus = memoire.lus.filter(connu);
 
 let moi = null;          // { nom, podium: [1er, 2e, 3e], aimes, clos }
 let courant = 0, etat = '';
@@ -74,14 +75,14 @@ async function entrer(nom, retour) {
   if (r.erreur === 'inconnu') return recommencer();
   if (!r.ok) return aide(r.erreur in MESSAGES ? r.erreur : 'technique');
   memoire.nom = r.nom; retenir();
-  moi = { nom: r.nom, podium: r.podium, aimes: r.jaime, clos: r.clos };
+  moi = { nom: r.nom, podium: r.podium.map((id) => connu(id) ? id : null), aimes: r.jaime, clos: r.clos };
   etat = '';
   router();
   if (!memoire.vuTop3 && !moi.clos) {
     if (r.ancien || r.jaime.length) {
       $('change').textContent = 'Nouvelle règle : on classe ses 3 préférés. ' + (r.ancien
         ? 'Ton super vote est devenu ton n°\u00a01, il te reste à choisir tes n°\u00a02 et\u00a03.' : 'À toi de choisir ton top 3.')
-        + ' Les «\u00a0J’aime\u00a0» ne comptent plus. Et un 15e Goliot vient d’arriver, signé Eloi\u00a0!';
+        + ' Les «\u00a0J’aime\u00a0» ne comptent plus. Et un nouveau Goliot vient d’arriver, signé Eloi\u00a0!';
       $('change').hidden = false;
     }
     expliquer();
@@ -112,7 +113,7 @@ async function envoyer() {
   } catch { r = { erreur: 'technique' }; }
   enCours = false;
   if (qui !== moi) return;
-  if (r.ok) etat = aEnvoyer ? 'Enregistrement…' : 'Top 3 enregistré';
+  if (r.ok) etat = aEnvoyer ? 'Enregistrement…' : 'Enregistré';
   else if (r.erreur === 'clos') { moi.clos = true; etat = ''; aEnvoyer = false; ouvrirDeNouveau(); }
   else if (r.erreur === 'inconnu') return recommencer();
   else { aEnvoyer = true; etat = 'Pas de réseau, nouvel essai…'; setTimeout(envoyer, 5000); }
@@ -123,14 +124,14 @@ async function envoyer() {
 async function ouvrirDeNouveau() {
   try {
     const r = await appeler({ action: 'reprendre', nom: moi.nom, appareil });
-    if (r.ok) { moi.podium = r.podium; dessiner(); }
+    if (r.ok) { moi.podium = r.podium.map((id) => connu(id) ? id : null); dessiner(); }
   } catch {}
 }
 addEventListener('online', envoyer);
 addEventListener('beforeunload', (e) => { if (aEnvoyer || enCours) e.preventDefault(); });
 
 /* Affichage */
-const RANGS = ['1er', '2e', '3e'];
+const RANGS = ['1er', '2e', '3e'], PTS = ['3 pts', '2 pts', '1 pt'];
 /* Place un Goliot au rang r. S'il était déjà dans le top 3, il échange sa place ; sinon il remplace l'occupant. */
 const placer = (g, r) => modifier(() => {
   const p = moi.podium, avant = p.indexOf(g.id);
@@ -139,7 +140,24 @@ const placer = (g, r) => modifier(() => {
   p[r] = g.id;
 });
 const boutons = (g) => RANGS.map((nom, r) => el('button', { type: 'button', class: 'vote r' + (r + 1), 'data-g': g.id, 'data-r': r,
-  'aria-label': nom + ' : « ' + g.titre + ' »', onclick: () => placer(g, r) }, String(r + 1)));
+  'aria-label': nom + ' : « ' + g.titre + ' »', onclick: () => placer(g, r) }, nom, el('small', {}, PTS[r])));
+const vignette = (id) => el('img', { src: 'img/mini-' + id + '.jpg', alt: '', width: 1131, height: 1600 });
+/* En lecture : un podium dont chaque marche montre qui l'occupe. */
+function podium(g) {
+  const p = moi.podium, ici = p.indexOf(g.id);
+  $('question').textContent = moi.clos ? (ici >= 0 ? 'Ton ' + RANGS[ici] : 'Les votes sont clos')
+    : ici >= 0 ? 'C’est ton ' + RANGS[ici] + '\u00a0! Retouche pour l’enlever.' : 'Quelle place sur ton podium\u00a0?';
+  const f = document.activeElement?.closest('#votes [data-r]')?.dataset.r;
+  $('votes').replaceChildren(...[1, 0, 2].map((r) => {
+    const autre = p[r] && p[r] !== g.id ? GOLIOTS.find((x) => x.id === p[r]) : null;
+    const b = el('button', { type: 'button', class: 'marche r' + (r + 1), 'data-r': r, 'aria-pressed': ici === r,
+      'aria-label': RANGS[r] + ' place, ' + PTS[r] + (autre ? ', occupée par « ' + autre.titre + ' »' : ici === r ? ', ce Goliot' : ', libre'), onclick: () => placer(g, r) },
+      p[r] ? vignette(p[r]) : el('i', { class: 'libre' }), el('b', {}, RANGS[r], el('small', {}, PTS[r])));
+    b.disabled = moi.clos;
+    return b;
+  }));
+  if (f) document.querySelector(`#votes [data-r="${f}"]`)?.focus();
+}
 $('grille').append(...GOLIOTS.map((g) => el('article', {},
   el('button', { type: 'button', class: 'une', 'data-une': g.id, 'aria-label': 'Lire « ' + g.titre + ' »', onclick: () => { location.hash = 'lire-' + g.id; } },
     el('span', { class: 'cadre' }, el('img', { src: 'img/mini-' + g.id + '.jpg', alt: '', loading: 'lazy', width: 1131, height: 1600 }))),
@@ -150,15 +168,17 @@ function dessiner() {
   if (!moi) return;
   const p = moi.podium, n = p.filter(Boolean).length;
   tous('.prenom').forEach((x) => { x.textContent = moi.nom; });
-  $('galerie').querySelector('.nb').textContent = n === 3 ? 'Ton top 3 est complet' : n ? n + ' choisi' + (n > 1 ? 's' : '') + ' sur 3' : 'Choisis ton top 3';
-  $('galerie').querySelector('.etat').textContent = moi.clos ? 'Votes clos' : etat || (n === 3 ? 'Modifiable jusqu’au 25\u00a0décembre' : 'Touche 1, 2 ou 3 sous un Goliot');
+  $('galerie').querySelector('.nb').textContent = n === 3 ? 'Complet\u00a0!' : n ? n + ' sur 3' : 'Ton podium';
+  $('mini').replaceChildren(...p.map((id, r) => el('span', { class: 'r' + (r + 1) }, ...(id ? [vignette(id)] : []), el('b', {}, RANGS[r]))));
+  if (!$('lecture').hidden) podium(GOLIOTS[courant]);
+  $('galerie').querySelector('.etat').textContent = moi.clos ? 'Votes clos' : etat || (n === 3 ? 'Encore modifiable' : n ? 'Continue\u00a0!' : 'Encore vide');
   $('bulletin').querySelector('.etat').textContent = moi.clos ? 'Les votes sont clos. Voici ton bulletin final.'
-    : etat && etat !== 'Top 3 enregistré' ? etat : 'Enregistré au fur et à mesure. Tu peux tout changer jusqu’au 25\u00a0décembre.';
+    : etat && etat !== 'Enregistré' ? etat : 'Enregistré au fur et à mesure. Tu peux tout changer jusqu’au 25\u00a0décembre.';
   if (moi.clos) document.querySelector('.consigne').textContent = 'Les votes sont clos, mais tu peux encore tout relire.';
   tous('[data-a]').forEach((x) => { x.hidden = moi.clos || n === 3 || p.includes(x.dataset.a) || !moi.aimes.includes(x.dataset.a); });
   tous('[data-une]').forEach((b) => {
     const g = GOLIOTS.find((x) => x.id === b.dataset.une), lu = memoire.lus.includes(g.id);
-    if (p.includes(g.id)) b.dataset.rang = p.indexOf(g.id) + 1; else delete b.dataset.rang;
+    if (p.includes(g.id)) { b.dataset.rang = p.indexOf(g.id) + 1; b.dataset.nom = RANGS[p.indexOf(g.id)]; } else delete b.dataset.rang;
     b.classList.toggle('lu', lu);
     b.setAttribute('aria-label', (lu ? 'Relire « ' : 'Lire « ') + g.titre + ' »' + (lu ? ', déjà lu' : '') + (p.includes(g.id) ? ', ' + RANGS[p.indexOf(g.id)] + ' de ton top 3' : ''));
   });
@@ -166,7 +186,7 @@ function dessiner() {
   $('lus').textContent = lus === GOLIOTS.length ? 'Tout est lu, bravo !' : lus + (lus > 1 ? ' lus' : ' lu') + ' sur ' + GOLIOTS.length;
   const place = (r) => {
     const g = GOLIOTS.find((x) => x.id === p[r]);
-    return [el('h2', {}, el('i', { class: 'puce r' + (r + 1) }, String(r + 1)), 'Mon ' + RANGS[r] + (r === 2 ? ' : 1 point' : ' : ' + (3 - r) + ' points')),
+    return [el('h2', {}, el('i', { class: 'puce r' + (r + 1) }, RANGS[r]), r === 2 ? '1 point' : (3 - r) + ' points'),
       g ? el('div', { class: 'place' }, el('img', { src: 'img/mini-' + g.id + '.jpg', alt: '', width: 1131, height: 1600 }),
         el('div', {}, el('h3', {}, g.titre), el('p', {}, g.par), el('div', { class: 'trois' }, ...boutons(g))))
         : el('p', { class: 'vide' }, moi.clos ? 'Tu n’as pas utilisé cette place.' : 'Pas encore choisi.')];
@@ -191,7 +211,6 @@ function lire(i) {
   $('grande').src = 'img/goliot-' + g.id + '.jpg';
   $('grande').alt = 'Goliot « ' + g.titre + ' », ' + g.par;
   $('position').textContent = (courant + 1) + ' sur ' + GOLIOTS.length;
-  $('votes').replaceChildren(...boutons(g));
   zoomer(1);
   $('page').scrollTo(0, 0);
   dessiner();
